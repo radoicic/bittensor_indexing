@@ -1,0 +1,143 @@
+diff --git a/distributed_training/base/neuron.py b/distributed_training/base/neuron.py
+index f45dfaf..54959c6 100644
+--- a/distributed_training/base/neuron.py
++++ b/distributed_training/base/neuron.py
+@@ -36,7 +36,7 @@ from distributed_training.utils.config import (
+     R2Access,
+     R2Config,
+ )
+-from distributed_training.utils.logger import setup_logging
++# from distributed_training.utils.logger import setup_logging
+ from distributed_training.utils.misc import ttl_get_block
+ from dotenv import load_dotenv
+ 
+@@ -171,7 +171,7 @@ class BaseNeuron(ABC):
+         self.master_uid = master_uid[0].item()
+ 
+         # Setup Logging
+-        setup_logging(self, config=self.config)
++        # setup_logging(self, config=self.config)
+ 
+         # Create the R2 data model
+         r2 = R2Config(
+diff --git a/distributed_training/utils/config.py b/distributed_training/utils/config.py
+index 7c2efb3..1e70436 100644
+--- a/distributed_training/utils/config.py
++++ b/distributed_training/utils/config.py
+@@ -22,7 +22,7 @@ import os
+ import bittensor as bt
+ import torch
+ from distributed_training import __run__, __version__
+-from dataclasses import dataclass
++from dataclasses import dataclass, field
+ 
+ 
+ @dataclass
+@@ -35,8 +35,8 @@ class R2Access:
+ class R2Config:
+     bucket_name: str | None = None
+     account_id: str | None = None
+-    read: R2Access = R2Access()
+-    write: R2Access = R2Access()
++    read: R2Access = field(default_factory=R2Access)
++    write: R2Access = field(default_factory=R2Access)
+ 
+ 
+ def check_config(cls, config: "bt.Config"):
+@@ -197,7 +197,7 @@ def add_args(cls, parser, prefix=None):
+         "--neuron.local_batch_size_train",
+         type=int,
+         help="The default batch size",
+-        default=2,
++        default=4,
+     )
+ 
+     parser.add_argument(
+@@ -211,14 +211,14 @@ def add_args(cls, parser, prefix=None):
+         "--neuron.upload_steps",
+         type=int,
+         help="The frequency of uploads per inner step",
+-        default=5,
++        default=2,
+     )
+ 
+     parser.add_argument(
+         "--neuron.local_batch_size_train_effective",
+         type=int,
+         help="Amount of micro batches for gradient accumulation",
+-        default=512,
++        default=1024,
+     )
+ 
+     parser.add_argument(
+@@ -295,21 +295,21 @@ def add_args(cls, parser, prefix=None):
+         "--neuron.momentum_decay",
+         type=float,
+         help="Amount of micro batches for gradient accumulation",
+-        default=0.999,
++        default=0.9995,
+     )
+ 
+     parser.add_argument(
+         "--neuron.target_chunk",
+         type=int,
+         help="Amount of micro batches for gradient accumulation",
+-        default=64,
++        default=128,
+     )
+ 
+     parser.add_argument(
+         "--neuron.quantization_bins",
+         type=int,
+         help="Amount of micro batches for gradient accumulation",
+-        default=256,
++        default=512,
+     )
+ 
+     parser.add_argument(
+@@ -323,7 +323,7 @@ def add_args(cls, parser, prefix=None):
+         "--neuron.topk_compression",
+         type=int,
+         help="Amount of micro batches for gradient accumulation",
+-        default=32,
++        default=64,
+     )
+ 
+     if neuron_type == "validator":
+diff --git a/setup.py b/setup.py
+index c122df8..d59ae11 100644
+--- a/setup.py
++++ b/setup.py
+@@ -32,16 +32,16 @@ from setuptools.command.install import install
+ 
+ 
+ def custom_command():
+-    import pip
+-
+-    pip.main(
++    import sys
++    subprocess.run(
+         [
+-            "install",
++            sys.executable, "-m", "pip", "install",
+             "git+https://github.com/learning-at-home/hivemind.git@3a4cc15e29ce51b20c5d415a4c579abbae435718",
+-        ]
++        ],
++        check=True
+     )
+-    pip.main(["install", "bittensor==9.12.2"])
+-    pip.main(["install", "py-multihash==2.0.1"])
++    subprocess.run([sys.executable, "-m", "pip", "install", "bittensor==9.12.2"], check=True)
++    subprocess.run([sys.executable, "-m", "pip", "install", "py-multihash==2.0.1"], check=True)
+ 
+     # Install Go and HFDownloader
+     try:
+@@ -80,7 +80,7 @@ class CustomDevelopCommand(develop):
+ 
+ class CustomEggInfoCommand(egg_info):
+     def run(self):
+-        custom_command()
++        # Don't run custom_command during egg_info, only during install/develop
+         egg_info.run(self)
+ 
+ 
